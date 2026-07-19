@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🚀 Космические гонки</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        #game {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            max-height: 800px;
+            background: linear-gradient(180deg, #0a0a2e 0%, #1a0a3e 50%, #0a0a1a 100%);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ===== ЗВЁЗДЫ ===== */
+        #stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite alternate;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.2; transform: scale(1); }
+            100% { opacity: 1; transform: scale(1.5); }
+        }
+
+        /* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */
+        #header {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 4px;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+            padding: 6px 8px;
+            margin-bottom: 6px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .stat {
+            text-align: center;
+        }
+        .stat .label {
+            font-size: 8px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .stat .value {
+            font-size: 15px;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+        .value.green { color: #4caf50; }
+        .value.red { color: #f44336; }
+        .value.gold { color: #ffd700; }
+        .value.blue { color: #42a5f5; }
+        .value.purple { color: #ce93d8; }
+
+        /* ===== ПРОГРЕСС-БАР ===== */
+        #progress-bar {
+            width: 100%;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+            position: relative;
+        }
+        #progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #42a5f5, #4caf50);
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+        #progress-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 9px;
+            color: white;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
+            font-weight: bold;
+        }
+
+        /* ===== БОСС ===== */
+        #boss-area {
+            text-align: center;
+            margin-bottom: 6px;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 4px 8px;
+            border: 1px solid rgba(255, 100, 100, 0.1);
+        }
+        #boss-area .boss-name {
+            font-size: 13px;
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+        #boss-area .boss-phase {
+            font-size: 10px;
+            color: #ffd93d;
+        }
+        #boss-hp-bar {
+            width: 80%;
+            height: 8px;
+            background: rgba(255, 0, 0, 0.2);
+            border-radius: 10px;
+            margin: 3px auto;
+            overflow: hidden;
+            border: 1px solid rgba(255, 100, 100, 0.2);
+        }
+        #boss-hp-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ff1744, #ff6b6b);
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+
+        /* ===== КОРАБЛЬ И ПЛАНЕТА ===== */
+        #ship-area {
+            flex: 1;
+            position: relative;
+            z-index: 10;
+            min-height: 100px;
+            margin-bottom: 6px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+        #ship {
+            position: absolute;
+            bottom: 20%;
+            left: 15%;
+            font-size: 52px;
+            transition: transform 0.15s ease;
+            filter: drop-shadow(0 0 30px rgba(0, 255, 100, 0.2));
+        }
+        #ship .boost {
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        #ship .boost.active {
+            opacity: 1;
+        }
+        #planet {
+            position: absolute;
+            right: 8%;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 70px;
+            animation: floatPlanet 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 40px rgba(255, 200, 50, 0.15));
+        }
+        @keyframes floatPlanet {
+            0%, 100% { transform: translateY(-50%) rotate(0deg); }
+            50% { transform: translateY(-55%) rotate(5deg); }
+        }
+        #ship-move {
+            position: absolute;
+            bottom: 10%;
+            left: 20%;
+            font-size: 20px;
+            color: rgba(255, 255, 255, 0.3);
+            font-weight: bold;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+
+        /* ===== СООБЩЕНИЕ ===== */
+        #message {
+            text-align: center;
+            font-size: 13px;
+            min-height: 28px;
+            color: #ffd93d;
+            z-index: 10;
+            padding: 4px 8px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            margin-bottom: 6px;
+            border: 1px solid rgba(255, 200, 50, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ===== КНОПКИ ===== */
+        #buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            z-index: 10;
+        }
+        .btn {
+            padding: 10px 4px;
+            border: none;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.1s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:active {
+            transform: scale(0.93);
+        }
+        .btn .sub {
+            font-size: 9px;
+            opacity: 0.8;
+            font-weight: normal;
+            display: block;
+            margin-top: 1px;
+        }
+        .btn-fast { background: linear-gradient(135deg, #1a73e8, #0d47a1); }
+        .btn-eco { background: linear-gradient(135deg, #00bcd4, #00695c); }
+        .btn-repair { background: linear-gradient(135deg, #4caf50, #1b5e20); }
+        .btn-scan { background: linear-gradient(135deg, #9c27b0, #4a148c); }
+        .btn-risk { background: linear-gradient(135deg, #ff9800, #e65100); }
+        .btn-death { background: linear-gradient(135deg, #f44336, #b71c1c); }
+        .btn:disabled {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+
+        /* ===== GAME OVER ===== */
+        #gameover-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+        #gameover-overlay.show {
+            display: flex;
+        }
+        #gameover-overlay .title {
+            font-size: 38px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        #gameover-overlay .subtitle {
+            font-size: 16px;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+        #gameover-overlay .score {
+            font-size: 28px;
+            margin: 10px 0 20px;
+            color: #ffd93d;
+        }
+        #gameover-overlay .btn-restart {
+            padding: 14px 50px;
+            font-size: 18px;
+            border-radius: 30px;
+            border: none;
+            background: linear-gradient(135deg, #4caf50, #1b5e20);
+            color: white;
+            cursor: pointer;
+            touch-action: manipulation;
+            font-weight: bold;
+            box-shadow: 0 4px 20px rgba(76, 175, 80, 0.3);
+        }
+        #gameover-overlay .btn-restart:active {
+            transform: scale(0.95);
+        }
+
+        /* ===== АДАПТАЦИЯ ===== */
+        @media (max-width: 400px) {
+            #game { padding: 8px; }
+            .btn { font-size: 11px; padding: 8px 2px; }
+            .btn .sub { font-size: 8px; }
+            #header .stat .value { font-size: 13px; }
+            #ship { font-size: 40px; }
+            #planet { font-size: 55px; }
+            #gameover-overlay .title { font-size: 30px; }
+        }
+        @media (max-height: 650px) {
+            #ship-area { min-height: 70px; }
+            #boss-area .boss-name { font-size: 11px; }
+            .btn { padding: 6px 2px; font-size: 10px; }
+            #message { font-size: 11px; min-height: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game">
+    <!-- Звёзды -->
+    <div id="stars"></div>
+
+    <!-- Верхняя панель -->
+    <div id="header">
+        <div class="stat"><div class="label">❤️ Корпус</div><div class="value green" id="hull">100</div></div>
+        <div class="stat"><div class="label">🛢️ Топливо</div><div class="value blue" id="fuel">100</div></div>
+        <div class="stat"><div class="label">⭐ Очки</div><div class="value gold" id="score">0</div></div>
+        <div class="stat"><div class="label">⚡ Заряд</div><div class="value purple" id="special">0</div></div>
+    </div>
+
+    <!-- Прогресс -->
+    <div id="progress-bar">
+        <div id="progress-fill"></div>
+        <div id="progress-label">🚀 0 / 100 км</div>
+    </div>
+
+    <!-- Босс -->
+    <div id="boss-area">
+        <div class="boss-name" id="boss-name">👾 Марсианский червь</div>
+        <div class="boss-phase" id="boss-phase">⚔️ Фаза 1</div>
+        <div id="boss-hp-bar"><div id="boss-hp-fill"></div></div>
+    </div>
+
+    <!-- Поле с кораблём -->
+    <div id="ship-area">
+        <div id="ship">
+            🚀
+            <div class="boost" id="boost">🔥</div>
+        </div>
+        <div id="planet">🔴</div>
+        <div id="ship-move">▶ ЛЕТИМ К МАРСУ</div>
+    </div>
+
+    <!-- Сообщение -->
+    <div id="message">🚀 Начни полёт! Сражайся с боссом!</div>
+
+    <!-- Кнопки -->
+    <div id="buttons">
+        <button class="btn btn-fast" data-action="fast">💨 FAST<span class="sub">-20 топлива</span></button>
+        <button class="btn btn-eco" data-action="eco">🐢 ECO<span class="sub">-10 топлива</span></button>
+        <button class="btn btn-repair" data-action="repair">🔧 REPAIR<span class="sub">-15 топлива</span></button>
+        <button class="btn btn-scan" data-action="scan">📡 SCAN<span class="sub">+заряд</span></button>
+        <button class="btn btn-risk" data-action="risk">🎲 RISK<span class="sub">удача/провал</span></button>
+        <button class="btn btn-death" data-action="death">💀 DEATH<span class="sub">нужен заряд</span></button>
+    </div>
+
+    <!-- Game Over -->
+    <div id="gameover-overlay">
+        <div class="title" id="result-title">💀 GAME OVER</div>
+        <div class="subtitle" id="result-subtitle">Корабль уничтожен</div>
+        <div class="score" id="result-score">⭐ 0 очков</div>
+        <button class="btn-restart" id="restart-btn">🔄 Новая игра</button>
+    </div>
+</div>
+
+<script>
+// ============================================
+//  КОСМИЧЕСКИЕ ГОНКИ - ПОЛНАЯ ВЕРСИЯ
+// ============================================
+
+// ===== ИГРОВОЙ ДВИЖОК =====
+const Game = {
+    // Ресурсы
+    fuel: 100,
+    hull: 100,
+    shield: 0,
+    special: 0,
+    maxSpecial: 100,
+    distance: 0,
+    targetDistance: 100,
+    score: 0,
+    turn: 0,
+    alive: true,
+    won: false,
+
+    // Босс
+    boss: {
+        name: 'Марсианский червь',
+        hp: 50,
+        maxHp: 50,
+        phase: 1,
+        cooldown: 0
+    },
+
+    // Планеты
+    planets: {
+        mars: { name: '🔴 Марс', emoji: '🔴', distance: 100, boss: 'Марсианский червь', hp: 50 },
+        venus: { name: '🟡 Венера', emoji: '🟡', distance: 150, boss: 'Огненный дракон', hp: 80 },
+        jupiter: { name: '🪐 Юпитер', emoji: '🪐', distance: 200, boss: 'Космический титан', hp: 120 }
+    },
+
+    // Текущая планета
+    currentPlanet: 'mars',
+
+    // ===== ИНИЦИАЛИЗАЦИЯ =====
+    init() {
+        this.reset();
+        this.createStars();
+        this.bindEvents();
+        this.updateUI();
+        this.setMessage('🚀 Начни полёт! Сражайся с боссом!');
+    },
+
+    // ===== СБРОС =====
+    reset() {
+        const planet = this.planets[this.currentPlanet];
+        this.fuel = 100;
+        this.hull = 100;
+        this.shield = 0;
+        this.special = 0;
+        this.maxSpecial = 100;
+        this.distance = 0;
+        this.targetDistance = planet.distance;
+        this.score = 0;
+        this.turn = 0;
+        this.alive = true;
+        this.won = false;
+
+        this.boss.name = planet.boss;
+        this.boss.hp = planet.hp;
+        this.boss.maxHp = planet.hp;
+        this.boss.phase = 1;
+        this.boss.cooldown = 0;
+
+        document.getElementById('planet').textContent = planet.emoji;
+        document.getElementById('gameover-overlay').classList.remove('show');
+        document.getElementById('progress-label').textContent = `🚀 0 / ${this.targetDistance} км`;
+        this.updateUI();
+    },
+
+    // ===== ЗВЁЗДЫ =====
+    createStars() {
+        const container = document.getElementById('stars');
+        container.innerHTML = '';
+        for (let i = 0; i < 100; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            const size = 1 + Math.random() * 3;
+            star.style.width = size + 'px';
+            star.style.height = size + 'px';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.animationDelay = Math.random() * 3 + 's';
+            star.style.animationDuration = (1 + Math.random() * 3) + 's';
+            container.appendChild(star);
+        }
+    },
+
+    // ===== ОБНОВЛЕНИЕ UI =====
+    updateUI() {
+        document.getElementById('hull').textContent = Math.round(this.hull);
+        document.getElementById('fuel').textContent = Math.round(this.fuel);
+        document.getElementById('score').textContent = this.score;
+        document.getElementById('special').textContent = Math.round(this.special);
+
+        // Прогресс
+        const progress = Math.min(100, (this.distance / this.targetDistance) * 100);
+        document.getElementById('progress-fill').style.width = progress + '%';
+        document.getElementById('progress-label').textContent = `🚀 ${Math.round(this.distance)} / ${this.targetDistance} км`;
+
+        // Босс
+        document.getElementById('boss-name').textContent = `👾 ${this.boss.name}`;
+        document.getElementById('boss-phase').textContent = `⚔️ Фаза ${this.boss.phase}`;
+        const bossHpPercent = this.boss.hp > 0 ? (this.boss.hp / this.boss.maxHp) * 100 : 0;
+        document.getElementById('boss-hp-fill').style.width = bossHpPercent + '%';
+
+        // Цвета
+        document.getElementById('hull').className = 'value ' + (this.hull < 30 ? 'red' : 'green');
+        document.getElementById('fuel').className = 'value ' + (this.fuel < 20 ? 'red' : 'blue');
+        document.getElementById('special').className = 'value ' + (this.special >= this.maxSpecial ? 'gold' : 'purple');
+
+        // Корабль
+        const shipProgress = Math.min(80, 15 + progress * 0.65);
+        document.getElementById('ship').style.left = shipProgress + '%';
+    },
+
+    // ===== СООБЩЕНИЯ =====
+    setMessage(text) {
+        document.getElementById('message').textContent = text;
+    },
+
+    // ===== ЭФФЕКТ УСКОРЕНИЯ =====
+    boostEffect() {
+        const boost = document.getElementById('boost');
+        boost.classList.add('active');
+        setTimeout(() => boost.classList.remove('active'), 300);
+    },
+
+    // ===== ОБРАБОТКА ДЕЙСТВИЙ =====
+    doAction(action) {
+        if (!this.alive) return;
+        let msg = '';
+
+        switch(action) {
+            case 'fast':
+                if (this.fuel >= 20) {
+                    this.fuel -= 20;
+                    this.distance += 25;
+                    this.special = Math.min(this.maxSpecial, this.special + 10);
+                    this.score += 10;
+                    msg = '💨 Быстрый рывок! +25 км';
+                    this.boostEffect();
+                } else {
+                    msg = '⛔ Не хватает топлива!';
+                }
+                break;
+
+            case 'eco':
+                if (this.fuel >= 10) {
+                    this.fuel -= 10;
+                    this.distance += 12;
+                    this.special = Math.min(this.maxSpecial, this.special + 5);
+                    this.score += 5;
+                    msg = '🐢 Экономный режим +12 км';
+                } else {
+                    msg = '⛔ Не хватает топлива!';
+                }
+                break;
+
+            case 'repair':
+                if (this.fuel >= 15) {
+                    this.fuel -= 15;
+                    this.hull = Math.min(100, this.hull + 20);
+                    this.special = Math.min(this.maxSpecial, this.special + 8);
+                    this.score += 8;
+                    msg = '🔧 Ремонт! +20% корпуса';
+                } else {
+                    msg = '⛔ Не хватает топлива!';
+                }
+                break;
+
+            case 'scan':
+                if (Math.random() < 0.4) {
+                    this.special = Math.min(this.maxSpecial, this.special + 20);
+                    this.score += 10;
+                    msg = '📡 Успешное сканирование! +20 заряда';
+                } else {
+                    msg = '📡 Ничего не найдено';
+                }
+                break;
+
+            case 'risk':
+                if (Math.random() < 0.5) {
+                    const bonus = 10 + Math.floor(Math.random() * 30);
+                    this.fuel = Math.min(100, this.fuel + bonus);
+                    this.special = Math.min(this.maxSpecial, this.special + 15);
+                    this.score += 15;
+                    msg = `🎲 Удача! +${bonus}% топлива!`;
+                } else {
+                    const dmg = 10 + Math.floor(Math.random() * 25);
+                    this.hull -= dmg;
+                    msg = `💥 Неудача! -${dmg}% корпуса`;
+                }
+        
